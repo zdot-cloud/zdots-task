@@ -1,0 +1,224 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  /* TRUE OLED PITCH-BLACK DARK MODE (Battery Saver) */
+  :root {
+    --bg-canvas: #000000;
+    --text-primary: #f5f5f7;
+    --text-secondary: #a1a1aa;
+    --text-muted: #71717a;
+
+    --card-bg: rgba(20, 20, 23, 0.72);
+    --card-bg-hover: rgba(28, 28, 33, 0.85);
+    --card-border: rgba(255, 255, 255, 0.085);
+    --card-border-hover: rgba(255, 255, 255, 0.16);
+
+    --nav-bg: rgba(16, 16, 20, 0.78);
+    --nav-border: rgba(255, 255, 255, 0.11);
+    --nav-shadow: 0 18px 42px -10px rgba(0, 0, 0, 0.92),
+      0 4px 12px rgba(0, 0, 0, 0.7),
+      inset 0 1px 0 rgba(255, 255, 255, 0.11),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+
+    --indicator-bg: rgba(255, 255, 255, 0.14);
+    --indicator-border: rgba(255, 255, 255, 0.14);
+    --indicator-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2),
+      0 4px 14px rgba(0, 0, 0, 0.45);
+
+    --modal-bg: rgba(12, 12, 15, 0.9);
+    --input-bg: rgba(255, 255, 255, 0.045);
+    --pill-bg: rgba(255, 255, 255, 0.065);
+    --pill-border: rgba(255, 255, 255, 0.1);
+    --orb-opacity: 0;
+  }
+
+  /* CLEAN AIRY FROSTED LIGHT MODE */
+  html.light {
+    --bg-canvas: #f5f7fb;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+
+    --card-bg: rgba(255, 255, 255, 0.72);
+    --card-bg-hover: rgba(255, 255, 255, 0.92);
+    --card-border: rgba(15, 23, 42, 0.075);
+    --card-border-hover: rgba(15, 23, 42, 0.15);
+
+    --nav-bg: rgba(255, 255, 255, 0.76);
+    --nav-border: rgba(15, 23, 42, 0.09);
+    --nav-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.15),
+      0 4px 14px rgba(15, 23, 42, 0.07),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 rgba(15, 23, 42, 0.05);
+
+    --indicator-bg: rgba(15, 23, 42, 0.085);
+    --indicator-border: rgba(15, 23, 42, 0.09);
+    --indicator-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      0 4px 12px rgba(15, 23, 42, 0.07);
+
+    --modal-bg: rgba(255, 255, 255, 0.9);
+    --input-bg: rgba(15, 23, 42, 0.04);
+    --pill-bg: rgba(15, 23, 42, 0.05);
+    --pill-border: rgba(15, 23, 42, 0.085);
+    --orb-opacity: 0.24;
+  }
+
+  html,
+  body {
+    font-family: 'Inter', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+}
+
+/* Soft ambient orbs visible in Light Mode; turned off in OLED Dark Mode to keep true #000000 pixels off */
+.ambient-orb {
+  position: fixed;
+  border-radius: 9999px;
+  filter: blur(95px);
+  opacity: var(--orb-opacity);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 1s ease, opacity 0.35s ease;
+}
+
+/* Matte frosted-glass floating bottom navigation pill */
+.glass-nav {
+  background: var(--nav-bg);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  border: 1px solid var(--nav-border);
+  box-shadow: var(--nav-shadow);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+}
+
+/* Elastic liquid indicator inside the floating nav */
+.liquid-indicator {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  border-radius: 9999px;
+  background: var(--indicator-bg);
+  border: 1px solid var(--indicator-border);
+  box-shadow: var(--indicator-shadow);
+  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform, width, opacity;
+  z-index: 1;
+}
+
+.nav-item {
+  position: relative;
+  z-index: 2;
+  transition: color 0.22s ease, opacity 0.22s ease;
+  will-change: transform;
+}
+
+.nav-item svg {
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), stroke-width 0.2s ease;
+}
+
+.nav-item.active svg {
+  transform: translateY(-1px) scale(1.06);
+  stroke-width: 2.2;
+}
+
+/* Frosted minimal cards over OLED black or airy light */
+.glass-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, background-color 0.22s ease;
+}
+
+html.light .glass-card {
+  box-shadow: 0 4px 20px -6px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.glass-card-interactive:hover {
+  background: var(--card-bg-hover);
+  border-color: var(--card-border-hover);
+}
+
+.glass-modal {
+  background: var(--modal-bg);
+  border: 1px solid var(--nav-border);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  box-shadow: 0 28px 60px -12px rgba(0, 0, 0, 0.7);
+}
+
+.glass-pill {
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Safe area helpers for Android & mobile notch / gesture bar */
+.safe-top {
+  padding-top: max(2.25rem, calc(env(safe-area-inset-top) + 1rem));
+}
+
+.safe-bottom-nav {
+  bottom: max(1.25rem, calc(env(safe-area-inset-bottom) + 0.75rem));
+}
+
+/* Smooth tab panel entrance */
+@keyframes panelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.panel-enter {
+  animation: panelEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Gentle breathing halo for active alarm */
+@keyframes gentlePulseRing {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 0.12;
+  }
+}
+
+.alarm-halo {
+  animation: gentlePulseRing 2.6s ease-in-out infinite;
+}
+
+/* Native datetime input styling */
+html.dark input[type="datetime-local"] {
+  color-scheme: dark;
+}
+html.light input[type="datetime-local"] {
+  color-scheme: light;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

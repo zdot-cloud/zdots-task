@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#000000" />
+    <title>ZdotsTask — Minimal OLED Task Manager &amp; Gentle Alarm for Android</title>
+    <meta
+      name="description"
+      content="A calm, minimal, 100% local task manager for Android with true OLED #000000 battery-saving dark mode, gentle chime alarms, and a liquid frosted bottom navigation bar."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #000000;
+        --text: #f5f5f7;
+        --muted: #a1a1aa;
+        --subtle: #71717a;
+        --card: rgba(20, 20, 24, 0.72);
+        --border: rgba(255, 255, 255, 0.09);
+        --pill: rgba(255, 255, 255, 0.07);
+        --nav: rgba(16, 16, 20, 0.82);
+        --accent: #38bdf8;
+      }
+
+      html.light {
+        --bg: #f5f7fb;
+        --text: #0f172a;
+        --muted: #475569;
+        --subtle: #64748b;
+        --card: rgba(255, 255, 255, 0.78);
+        --border: rgba(15, 23, 42, 0.085);
+        --pill: rgba(15, 23, 42, 0.055);
+        --nav: rgba(255, 255, 255, 0.84);
+        --accent: #0284c7;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        font-family: 'Inter', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+        transition: background-color 0.3s ease, color 0.3s ease;
+      }
+
+      .container {
+        max-width: 1020px;
+        margin: 0 auto;
+        padding: 0 22px;
+      }
+
+      /* Top bar */
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 24px 0;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 15px;
+        letter-spacing: -0.01em;
+        text-decoration: none;
+        color: var(--text);
+      }
+
+      .brand-mark {
+        width: 30px;
+        height: 30px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.28));
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .pill-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        background: var(--pill);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-size: 12.5px;
+        font-weight: 500;
+        text-decoration: none;
+        cursor: pointer;
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+      }
+
+      .pill-btn:hover {
+        border-color: rgba(56, 189, 248, 0.45);
+        transform: translateY(-1px);
+      }
+
+      /* Hero */
+      .hero {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 44px;
+        align-items: center;
+        padding: 40px 0 64px;
+      }
+
+      @media (max-width: 840px) {
+        .hero {
+          grid-template-columns: 1fr;
+          padding: 24px 0 48px;
+          gap: 36px;
+        }
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: var(--pill);
+        border: 1px solid var(--border);
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--muted);
+        margin-bottom: 18px;
+      }
+
+      .badge-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: #38bdf8;
+        box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+      }
+
+      h1 {
+        font-size: clamp(2.1rem, 4.4vw, 3.35rem);
+        font-weight: 700;
+        letter-spacing: -0.035em;
+        line-height: 1.08;
+        margin-bottom: 16px;
+      }
+
+      .hero-desc {
+        font-size: 15.5px;
+        color: var(--muted);
+        max-width: 470px;
+        margin-bottom: 28px;
+      }
+
+      .cta-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      .cta-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 13px 22px;
+        border-radius: 999px;
+        background: var(--text);
+        color: var(--bg);
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: transform 0.2s ease, opacity 0.2s ease;
+      }
+
+      .cta-primary:hover {
+        transform: translateY(-2px);
+        opacity: 0.92;
+      }
+
+      .meta-note {
+        font-size: 12px;
+        color: var(--subtle);
+      }
+
+      /* Phone Mockup */
+      .phone-wrap {
+        display: flex;
+        justify-content: center;
+      }
+
+      .phone {
+        width: 310px;
+        border-radius: 42px;
+        padding: 16px 14px 18px;
+        background: var(--bg);
+        border: 1.5px solid var(--border);
+        box-shadow: 0 32px 70px -20px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .phone-notch {
+        width: 78px;
+        height: 18px;
+        border-radius: 999px;
+        background: rgba(128, 128, 128, 0.18);
+        margin: 0 auto 16px;
+      }
+
+      .phone-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding: 0 6px 14px;
+      }
+
+      .phone-sub {
+        font-size: 9px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--subtle);
+      }
+
+      .phone-title {
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+
+      .phone-chip {
+        font-size: 10px;
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: var(--pill);
+        border: 1px solid var(--border);
+        color: var(--accent);
+      }
+
+      .mock-task {
+        padding: 12px;
+        border-radius: 20px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        margin-bottom: 9px;
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+      }
+
+      .mock-check {
+        width: 16px;
+        height: 16px;
+        border-radius: 999px;
+        border: 1.5px solid var(--subtle);
+        margin-top: 2px;
+        flex-shrink: 0;
+      }
+
+      .mock-check.done {
+        background: #10b981;
+        border-color: #10b981;
+      }
+
+      .mock-title {
+        font-size: 12.5px;
+        font-weight: 500;
+      }
+
+      .mock-pill {
+        display: inline-block;
+        margin-top: 5px;
+        font-size: 10px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.14);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        color: var(--accent);
+      }
+
+      /* Mini Floating Frosted Liquid Nav inside phone */
+      .mock-nav {
+        margin-top: 20px;
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        padding: 5px;
+        border-radius: 999px;
+        background: var(--nav);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+      }
+
+      .mock-indicator {
+        position: absolute;
+        top: 5px;
+        bottom: 5px;
+        left: 5px;
+        width: calc(25% - 2.5px);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      html.light .mock-indicator {
+        background: rgba(15, 23, 42, 0.085);
+        border-color: rgba(15, 23, 42, 0.09);
+      }
+
+      .mock-nav button {
+        position: relative;
+        z-index: 2;
+        border: 0;
+        background: transparent;
+        color: var(--subtle);
+        font-size: 10px;
+        font-weight: 500;
+        padding: 9px 0;
+        cursor: pointer;
+        transition: color 0.2s ease;
+      }
+
+      .mock-nav button.active {
+        color: var(--text);
+      }
+
+      /* Features */
+      .section-title {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.18em;
+        color: var(--subtle);
+        margin-bottom: 16px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+        margin-bottom: 52px;
+      }
+
+      @media (max-width: 640px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        padding: 22px;
+        border-radius: 26px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+      }
+
+      .card h3 {
+        font-size: 15.5px;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+
+      .card p {
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+
+      /* Install steps */
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-bottom: 56px;
+      }
+
+      @media (max-width: 700px) {
+        .steps {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .step-num {
+        display: inline-flex;
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 600;
+        background: var(--pill);
+        border: 1px solid var(--border);
+        margin-bottom: 10px;
+      }
+
+      footer {
+        border-top: 1px solid var(--border);
+        padding: 24px 0 38px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12.5px;
+        color: var(--subtle);
+      }
+
+      footer a {
+        color: var(--muted);
+        text-decoration: none;
+      }
+
+      footer a:hover {
+        color: var(--text);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <a class="brand" href="#">
+          <span class="brand-mark">Z</span>
+          <span>ZdotsTask</span>
+        </a>
+        <div class="header-actions">
+          <button id="themeBtn" class="pill-btn" type="button">Light Mode</button>
+          <a class="pill-btn" href="./downloads/ZdotsTask-v1.0.0.apk" download>
+            Download APK
+          </a>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div>
+          <span class="badge">
+            <span class="badge-dot"></span>
+            v1.0.0 · True OLED #000000 · Local-First Android App
+          </span>
+          <h1>Minimal tasks.<br />Gentle alarms.<br />Pure OLED black.</h1>
+          <p class="hero-desc">
+            ZdotsTask keeps your day calm and distraction-free. Built on pitch-black
+            <code>#000000</code> OLED surfaces to save battery, paired with a tactile
+            frosted-glass liquid bottom bar and soft chime reminders.
+          </p>
+          <div class="cta-row">
+            <a class="cta-primary" href="./downloads/ZdotsTask-v1.0.0.apk" download>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Download ZdotsTask APK
+            </a>
+            <a
+              class="pill-btn"
+              href="https://gitlab.com/zihanfakir/zdots-task"
+              target="_blank"
+              rel="noreferrer"
+            >
+              View on GitLab
+            </a>
+          </div>
+          <p class="meta-note">
+            Android 8.0+ · 4.26 MB · 100% offline local storage · Free &amp; lightweight APK
+          </p>
+        </div>
+
+        <div class="phone-wrap">
+          <div class="phone" aria-label="Interactive ZdotsTask preview">
+            <div class="phone-notch"></div>
+            <div class="phone-head">
+              <div>
+                <div class="phone-sub">ZDOTSTASK</div>
+                <div id="mockHeading" class="phone-title">Tasks</div>
+              </div>
+              <span class="phone-chip">in 15m</span>
+            </div>
+
+            <div class="mock-task">
+              <div class="mock-check"></div>
+              <div>
+                <div class="mock-title">Hydration &amp; stretch break</div>
+                <span class="mock-pill">Today, 6:30 PM · Soft Chime</span>
+              </div>
+            </div>
+
+            <div class="mock-task">
+              <div class="mock-check"></div>
+              <div>
+                <div class="mock-title">Review evening priorities</div>
+                <span class="mock-pill">Tomorrow, 9:00 AM</span>
+              </div>
+            </div>
+
+            <div class="mock-task">
+              <div class="mock-check done"></div>
+              <div>
+                <div class="mock-title" style="opacity: 0.5; text-decoration: line-through">
+                  Enable OLED battery-saver dark mode
+                </div>
+              </div>
+            </div>
+
+            <div class="mock-nav" id="mockNav">
+              <div class="mock-indicator" id="mockIndicator"></div>
+              <button type="button" class="active" data-i="0" data-label="Tasks">Tasks</button>
+              <button type="button" data-i="1" data-label="Alarms">Alarms</button>
+              <button type="button" data-i="2" data-label="Done">Done</button>
+              <button type="button" data-i="3" data-label="Settings">Settings</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <p class="section-title">Designed for Calm Focus</p>
+      <section class="grid">
+        <div class="card">
+          <h3>True OLED Dark (#000000)</h3>
+          <p>
+            Pitch-black background keeps OLED display pixels completely off to preserve battery,
+            with a clean Light Frosted mode one tap away.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Gentle Chime Alarms</h3>
+          <p>
+            Soft synthesized tones (Soft Chime, Morning Dew, Calm Pulse) plus native Android
+            background reminders with 5m / 10m snooze.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Liquid Frosted Navigation</h3>
+          <p>
+            Tap or drag smoothly across the floating matte-glass bottom pill with 60fps spring
+            physics and light haptic feedback.
+          </p>
+        </div>
+        <div class="card">
+          <h3>100% Local &amp; Private</h3>
+          <p>
+            No sign-ups, no cloud tracking, no bloat. Every task stays on your device with quick
+            JSON export and import backup.
+          </p>
+        </div>
+      </section>
+
+      <p class="section-title">Install on Android</p>
+      <section class="steps">
+        <div class="card">
+          <span class="step-num">1</span>
+          <h3>Download APK</h3>
+          <p>Tap <strong>Download ZdotsTask APK</strong> above to save <code>ZdotsTask-v1.0.0.apk</code>.</p>
+        </div>
+        <div class="card">
+          <span class="step-num">2</span>
+          <h3>Install Package</h3>
+          <p>Open the downloaded file and allow installing unknown apps from your browser if prompted.</p>
+        </div>
+        <div class="card">
+          <span class="step-num">3</span>
+          <h3>Allow Reminders</h3>
+          <p>Launch ZdotsTask and allow Notifications so gentle alarms ring right on schedule.</p>
+        </div>
+      </section>
+
+      <footer>
+        <span>ZdotsTask · Minimal OLED Task &amp; Gentle Alarm</span>
+        <span>Built with React, TypeScript &amp; Capacitor</span>
+      </footer>
+    </div>
+
+    <script>
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('themeBtn');
+      themeBtn.addEventListener('click', () => {
+        const isLight = root.classList.toggle('light');
+        root.classList.toggle('dark', !isLight);
+        themeBtn.textContent = isLight ? 'OLED Dark' : 'Light Mode';
+      });
+
+      const indicator = document.getElementById('mockIndicator');
+      const heading = document.getElementById('mockHeading');
+      const buttons = Array.from(document.querySelectorAll('#mockNav button'));
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.i);
+          buttons.forEach((b) => b.classList.toggle('active', b === btn));
+          indicator.style.transform = `translateX(${i * 100}%)`;
+          heading.textContent = btn.dataset.label;
+        });
+      });
+    </script>
+  </body>
+</html>
