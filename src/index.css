@@ -9,9 +9,9 @@
     --text-secondary: #a1a1aa;
     --text-muted: #71717a;
 
-    --card-bg: rgba(20, 20, 23, 0.72);
-    --card-bg-hover: rgba(28, 28, 33, 0.85);
-    --card-border: rgba(255, 255, 255, 0.085);
+    --card-bg: rgba(18, 18, 22, 0.86);
+    --card-bg-hover: rgba(28, 28, 34, 0.94);
+    --card-border: rgba(255, 255, 255, 0.09);
     --card-border-hover: rgba(255, 255, 255, 0.16);
 
     --nav-bg: rgba(16, 16, 20, 0.78);
@@ -26,9 +26,9 @@
     --indicator-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2),
       0 4px 14px rgba(0, 0, 0, 0.45);
 
-    --modal-bg: rgba(12, 12, 15, 0.9);
-    --input-bg: rgba(255, 255, 255, 0.045);
-    --pill-bg: rgba(255, 255, 255, 0.065);
+    --modal-bg: rgba(14, 14, 18, 0.94);
+    --input-bg: rgba(255, 255, 255, 0.05);
+    --pill-bg: rgba(255, 255, 255, 0.07);
     --pill-border: rgba(255, 255, 255, 0.1);
     --orb-opacity: 0;
   }
@@ -40,12 +40,12 @@
     --text-secondary: #475569;
     --text-muted: #64748b;
 
-    --card-bg: rgba(255, 255, 255, 0.72);
-    --card-bg-hover: rgba(255, 255, 255, 0.92);
+    --card-bg: rgba(255, 255, 255, 0.78);
+    --card-bg-hover: rgba(255, 255, 255, 0.96);
     --card-border: rgba(15, 23, 42, 0.075);
     --card-border-hover: rgba(15, 23, 42, 0.15);
 
-    --nav-bg: rgba(255, 255, 255, 0.76);
+    --nav-bg: rgba(255, 255, 255, 0.78);
     --nav-border: rgba(15, 23, 42, 0.09);
     --nav-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.15),
       0 4px 14px rgba(15, 23, 42, 0.07),
@@ -57,26 +57,42 @@
     --indicator-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8),
       0 4px 12px rgba(15, 23, 42, 0.07);
 
-    --modal-bg: rgba(255, 255, 255, 0.9);
-    --input-bg: rgba(15, 23, 42, 0.04);
-    --pill-bg: rgba(15, 23, 42, 0.05);
+    --modal-bg: rgba(255, 255, 255, 0.94);
+    --input-bg: rgba(15, 23, 42, 0.045);
+    --pill-bg: rgba(15, 23, 42, 0.055);
     --pill-border: rgba(15, 23, 42, 0.085);
     --orb-opacity: 0.24;
   }
 
   html,
-  body {
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
     font-family: 'Inter', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, sans-serif;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
-    overscroll-behavior-y: none;
     transition: background-color 0.3s ease, color 0.3s ease;
   }
 }
 
-/* Soft ambient orbs visible in Light Mode; turned off in OLED Dark Mode to keep true #000000 pixels off */
+/* Dedicated native-smooth touch scroll viewport (fixes Android WebView scroll lock) */
+.app-scroll-viewport {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
+  z-index: 10;
+}
+
+/* Soft ambient orbs visible in Light Mode; off in OLED Dark Mode to keep true #000000 pixels off */
 .ambient-orb {
   position: fixed;
   border-radius: 9999px;
@@ -139,7 +155,7 @@
   backdrop-filter: blur(16px) saturate(135%);
   -webkit-backdrop-filter: blur(16px) saturate(135%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, background-color 0.22s ease;
+  transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1), border-color 0.22s ease, background-color 0.22s ease;
 }
 
 html.light .glass-card {
@@ -149,6 +165,10 @@ html.light .glass-card {
 .glass-card-interactive:hover {
   background: var(--card-bg-hover);
   border-color: var(--card-border-hover);
+}
+
+.glass-card-interactive:active {
+  transform: scale(0.985);
 }
 
 .glass-modal {
@@ -164,31 +184,81 @@ html.light .glass-card {
   border: 1px solid var(--pill-border);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  transition: transform 0.18s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.2s ease;
+}
+
+.glass-pill:active {
+  transform: scale(0.95);
 }
 
 /* Safe area helpers for Android & mobile notch / gesture bar */
 .safe-top {
-  padding-top: max(2.25rem, calc(env(safe-area-inset-top) + 1rem));
+  padding-top: max(1.75rem, calc(env(safe-area-inset-top) + 1rem));
 }
 
 .safe-bottom-nav {
   bottom: max(1.25rem, calc(env(safe-area-inset-bottom) + 0.75rem));
 }
 
-/* Smooth tab panel entrance */
-@keyframes panelEnter {
+/* Directional iOS-style slide transitions between tabs */
+@keyframes slideFromRight {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.988);
+    transform: translate3d(28px, 0, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
+@keyframes slideFromLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes panelEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes cardSlideIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.slide-from-right {
+  animation: slideFromRight 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.slide-from-left {
+  animation: slideFromLeft 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
 .panel-enter {
-  animation: panelEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: panelEnter 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.card-slide-in {
+  animation: cardSlideIn 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
 /* Gentle breathing halo for active alarm */

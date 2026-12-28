@@ -83,11 +83,22 @@ export default function App() {
   } = useTasks();
 
   const [activeTab, setActiveTab] = useState<TabId>('tasks');
+  const [slideDir, setSlideDir] = useState<'right' | 'left'>('right');
   const [searchQuery, setSearchQuery] = useState('');
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [previewAlarm, setPreviewAlarm] = useState<Task | null>(null);
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const scrollViewportRef = useRef<HTMLDivElement | null>(null);
+
+  const handleTabChange = (nextTab: TabId) => {
+    if (nextTab === activeTab) return;
+    const prevIdx = TAB_META[activeTab].index;
+    const nextIdx = TAB_META[nextTab].index;
+    setSlideDir(nextIdx >= prevIdx ? 'right' : 'left');
+    setActiveTab(nextTab);
+    scrollViewportRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const { now, activeAlarm, pendingRingCount, dismissCurrent } = useAlarmEngine({
     tasks,
@@ -174,8 +185,8 @@ export default function App() {
   const displayedAlarm = activeAlarm ?? previewAlarm;
 
   return (
-    <div className="min-h-screen w-full relative overflow-x-hidden">
-      {/* Ambient frosted-glass background orbs (shift color per tab) */}
+    <div className="h-full w-full relative">
+      {/* Ambient frosted-glass background orbs (visible in Light mode; hidden on OLED Dark) */}
       <div
         className="ambient-orb w-80 h-80 sm:w-[28rem] sm:h-[28rem] -top-24 -left-20"
         style={{
@@ -196,30 +207,38 @@ export default function App() {
       />
       <div className="ambient-orb w-64 h-64 sm:w-80 sm:h-80 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-sky-500/40" />
 
-      {/* Main Centered Minimal Viewport */}
-      <main className="relative z-10 max-w-xl mx-auto px-5 safe-top pb-36 min-h-screen flex flex-col">
-        {/* Minimal Top Header */}
-        <header className="flex items-center justify-between mb-7">
-          <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--text-muted)]">
-              {currentMeta.subtitle}
-            </p>
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)] mt-0.5">
-              {currentMeta.title}
-            </h1>
-          </div>
+      {/* Native-smooth scrollable viewport container (fixes Android scrolling) */}
+      <div ref={scrollViewportRef} className="app-scroll-viewport no-scrollbar">
+        <main className="max-w-xl mx-auto px-5 safe-top pb-40 min-h-full flex flex-col">
+          {/* Minimal Top Header */}
+          <header className="flex items-center justify-between mb-7">
+            <div className="flex items-center gap-3">
+              <img
+                src="/logo.png"
+                alt="ZdotsTask"
+                className="w-9 h-9 rounded-xl border border-white/10 shadow-sm shrink-0"
+              />
+              <div>
+                <p className="text-[10.5px] font-medium uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                  {currentMeta.subtitle}
+                </p>
+                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)] leading-tight">
+                  {currentMeta.title}
+                </h1>
+              </div>
+            </div>
 
-          <div className="flex items-center gap-2">
-            {nextAlarm && activeTab !== 'settings' && (
-              <button
-                type="button"
-                onClick={() => setActiveTab('alarms')}
-                className="glass-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
-                <span>{formatCountdown(nextAlarm.alarmAt!, now)}</span>
-              </button>
-            )}
+            <div className="flex items-center gap-2">
+              {nextAlarm && activeTab !== 'settings' && (
+                <button
+                  type="button"
+                  onClick={() => handleTabChange('alarms')}
+                  className="glass-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
+                  <span>{formatCountdown(nextAlarm.alarmAt!, now)}</span>
+                </button>
+              )}
 
             <button
               type="button"
@@ -256,8 +275,11 @@ export default function App() {
           </div>
         </header>
 
-        {/* Active Tab Content */}
-        <div key={activeTab} className="panel-enter flex-1 space-y-4">
+        {/* Active Tab Content with Directional Slide Animation */}
+        <div
+          key={activeTab}
+          className={`${slideDir === 'right' ? 'slide-from-right' : 'slide-from-left'} flex-1 space-y-4`}
+        >
           {/* TAB 0: TASKS */}
           {activeTab === 'tasks' && (
             <>
@@ -292,7 +314,7 @@ export default function App() {
                 {doneTasks.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setActiveTab('done')}
+                    onClick={() => handleTabChange('done')}
                     className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
                   >
                     {doneTasks.length} completed
@@ -647,12 +669,13 @@ export default function App() {
             </>
           )}
         </div>
-      </main>
+        </main>
+      </div>
 
       {/* Floating Matte Frosted-Glass Liquid Bottom Navigation Bar */}
       <FloatingBottomNav
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         activeAlarmCount={upcomingAlarms.length}
       />
 

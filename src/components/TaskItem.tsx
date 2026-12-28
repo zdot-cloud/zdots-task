@@ -26,7 +26,7 @@ export function TaskItem({
     hasAlarm && !task.completed && task.alarmEnabled && task.alarmAt! < now;
 
   return (
-    <div className="glass-card glass-card-interactive group rounded-3xl px-4 py-3.5 flex items-start gap-3">
+    <div className="glass-card glass-card-interactive card-slide-in group rounded-3xl px-4 py-3.5 flex items-start gap-3">
       {/* Minimal Circle Checkbox */}
       <button
         type="button"
