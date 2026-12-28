@@ -54,6 +54,7 @@
         line-height: 1.55;
         -webkit-font-smoothing: antialiased;
         transition: background-color 0.3s ease, color 0.3s ease;
+        scroll-behavior: smooth;
       }
 
       .container {
@@ -62,7 +63,6 @@
         padding: 0 22px;
       }
 
-      /* Top bar */
       header {
         display: flex;
         align-items: center;
@@ -114,7 +114,7 @@
         cursor: pointer;
         backdrop-filter: blur(14px);
         -webkit-backdrop-filter: blur(14px);
-        transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+        transition: transform 0.2s ease, border-color 0.2s ease;
       }
 
       .pill-btn:hover {
@@ -122,20 +122,19 @@
         transform: translateY(-1px);
       }
 
-      /* Hero */
       .hero {
         display: grid;
         grid-template-columns: 1.15fr 0.85fr;
         gap: 44px;
         align-items: center;
-        padding: 40px 0 64px;
+        padding: 36px 0 60px;
       }
 
       @media (max-width: 840px) {
         .hero {
           grid-template-columns: 1fr;
-          padding: 24px 0 48px;
-          gap: 36px;
+          padding: 20px 0 44px;
+          gap: 34px;
         }
       }
 
@@ -172,7 +171,7 @@
       .hero-desc {
         font-size: 15.5px;
         color: var(--muted);
-        max-width: 470px;
+        max-width: 480px;
         margin-bottom: 28px;
       }
 
@@ -181,7 +180,7 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 12px;
-        margin-bottom: 18px;
+        margin-bottom: 16px;
       }
 
       .cta-primary {
@@ -303,7 +302,6 @@
         color: var(--accent);
       }
 
-      /* Mini Floating Frosted Liquid Nav inside phone */
       .mock-nav {
         margin-top: 20px;
         position: relative;
@@ -351,7 +349,6 @@
         color: var(--text);
       }
 
-      /* Features */
       .section-title {
         font-size: 12px;
         text-transform: uppercase;
@@ -393,12 +390,45 @@
         color: var(--muted);
       }
 
-      /* Install steps */
+      /* Install Details */
+      .install-specs {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      @media (max-width: 720px) {
+        .install-specs {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      .spec-box {
+        padding: 16px;
+        border-radius: 20px;
+        background: var(--card);
+        border: 1px solid var(--border);
+      }
+
+      .spec-label {
+        font-size: 11px;
+        color: var(--subtle);
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+      }
+
+      .spec-val {
+        font-size: 14px;
+        font-weight: 600;
+        margin-top: 4px;
+      }
+
       .steps {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, 1fr);
         gap: 12px;
-        margin-bottom: 56px;
+        margin-bottom: 16px;
       }
 
       @media (max-width: 700px) {
@@ -421,6 +451,26 @@
         margin-bottom: 10px;
       }
 
+      .checksum-card {
+        padding: 16px 20px;
+        border-radius: 22px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 56px;
+      }
+
+      .checksum-code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11.5px;
+        color: var(--muted);
+        word-break: break-all;
+      }
+
       footer {
         border-top: 1px solid var(--border);
         padding: 24px 0 38px;
@@ -430,15 +480,6 @@
         gap: 12px;
         font-size: 12.5px;
         color: var(--subtle);
-      }
-
-      footer a {
-        color: var(--muted);
-        text-decoration: none;
-      }
-
-      footer a:hover {
-        color: var(--text);
       }
     </style>
   </head>
@@ -451,6 +492,7 @@
         </a>
         <div class="header-actions">
           <button id="themeBtn" class="pill-btn" type="button">Light Mode</button>
+          <a class="pill-btn" href="#install">Install Guide</a>
           <a class="pill-btn" href="./downloads/ZdotsTask-v1.0.0.apk" download>
             Download APK
           </a>
@@ -478,17 +520,10 @@
               </svg>
               Download ZdotsTask APK
             </a>
-            <a
-              class="pill-btn"
-              href="https://gitlab.com/zihanfakir/zdots-task"
-              target="_blank"
-              rel="noreferrer"
-            >
-              View on GitLab
-            </a>
+            <a class="pill-btn" href="#install">Installation Details</a>
           </div>
           <p class="meta-note">
-            Android 8.0+ · 4.26 MB · 100% offline local storage · Free &amp; lightweight APK
+            Android 8.0+ (API 26) · 4.26 MB · 100% offline local storage · Free APK
           </p>
         </div>
 
@@ -571,28 +606,74 @@
         </div>
       </section>
 
-      <p class="section-title">Install on Android</p>
-      <section class="steps">
-        <div class="card">
-          <span class="step-num">1</span>
-          <h3>Download APK</h3>
-          <p>Tap <strong>Download ZdotsTask APK</strong> above to save <code>ZdotsTask-v1.0.0.apk</code>.</p>
+      <p id="install" class="section-title">Android Installation Details</p>
+      <section class="install-specs">
+        <div class="spec-box">
+          <div class="spec-label">Version</div>
+          <div class="spec-val">v1.0.0</div>
         </div>
-        <div class="card">
-          <span class="step-num">2</span>
-          <h3>Install Package</h3>
-          <p>Open the downloaded file and allow installing unknown apps from your browser if prompted.</p>
+        <div class="spec-box">
+          <div class="spec-label">APK Size</div>
+          <div class="spec-val">4.26 MB</div>
         </div>
-        <div class="card">
-          <span class="step-num">3</span>
-          <h3>Allow Reminders</h3>
-          <p>Launch ZdotsTask and allow Notifications so gentle alarms ring right on schedule.</p>
+        <div class="spec-box">
+          <div class="spec-label">Minimum OS</div>
+          <div class="spec-val">Android 8.0+</div>
+        </div>
+        <div class="spec-box">
+          <div class="spec-label">Package ID</div>
+          <div class="spec-val">com.zdots.task</div>
         </div>
       </section>
 
+      <section class="steps">
+        <div class="card">
+          <span class="step-num">1</span>
+          <h3>Download the APK</h3>
+          <p>
+            Tap <strong>Download ZdotsTask APK</strong> above to save
+            <code>ZdotsTask-v1.0.0.apk</code> to your Android phone’s Downloads folder.
+          </p>
+        </div>
+        <div class="card">
+          <span class="step-num">2</span>
+          <h3>Allow Unknown Apps</h3>
+          <p>
+            Tap the downloaded APK. If Android asks, enable
+            <em>Install unknown apps</em> for your browser or file manager, then tap <strong>Install</strong>.
+          </p>
+        </div>
+        <div class="card">
+          <span class="step-num">3</span>
+          <h3>Enable Alarm Notifications</h3>
+          <p>
+            Open ZdotsTask and allow <strong>Notifications</strong> when prompted (or toggle
+            <em>Android Background Alarms</em> in Settings) so reminders fire on time.
+          </p>
+        </div>
+        <div class="card">
+          <span class="step-num">4</span>
+          <h3>Battery Tip for Exact Alarms</h3>
+          <p>
+            On Samsung, Xiaomi, or OnePlus devices, set ZdotsTask Battery usage to
+            <strong>Unrestricted</strong> in Android App Info so background alarms are never delayed.
+          </p>
+        </div>
+      </section>
+
+      <div class="checksum-card">
+        <div>
+          <div class="spec-label">SHA-256 Checksum (ZdotsTask-v1.0.0.apk)</div>
+          <div id="shaHash" class="checksum-code">
+            5cf359f22e0a1059a65f3f52282a7363662bf1fa7d2707aa32a3ee1af65f9328
+          </div>
+        </div>
+        <button id="copyShaBtn" class="pill-btn" type="button">Copy SHA-256</button>
+      </div>
+
       <footer>
         <span>ZdotsTask · Minimal OLED Task &amp; Gentle Alarm</span>
-        <span>Built with React, TypeScript &amp; Capacitor</span>
+        <span>Hosted on GitHub Pages · 100% Local-First</span>
       </footer>
     </div>
 
@@ -615,6 +696,18 @@
           indicator.style.transform = `translateX(${i * 100}%)`;
           heading.textContent = btn.dataset.label;
         });
+      });
+
+      const copyBtn = document.getElementById('copyShaBtn');
+      const shaHash = document.getElementById('shaHash').textContent.trim();
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(shaHash);
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => (copyBtn.textContent = 'Copy SHA-256'), 2000);
+        } catch {
+          copyBtn.textContent = 'Copy failed';
+        }
       });
     </script>
   </body>
