@@ -73,60 +73,19 @@ function sanitizeSettings(raw: unknown): AppSettings {
   };
 }
 
-function createStarterTasks(): Task[] {
-  const now = Date.now();
-  const in30Min = now + 30 * 60 * 1000;
-  const laterToday = now + 3 * 60 * 60 * 1000;
-
-  return [
-    {
-      id: 'starter-1',
-      title: 'Take a short hydration & stretch break',
-      note: 'A gentle chime will remind you when it is time.',
-      completed: false,
-      important: true,
-      alarmAt: in30Min,
-      alarmEnabled: true,
-      alarmTriggeredAt: null,
-      createdAt: now - 120000,
-      completedAt: null,
-    },
-    {
-      id: 'starter-2',
-      title: 'Review today’s priorities',
-      note: 'Keep the list short and focused on 3 key things.',
-      completed: false,
-      important: false,
-      alarmAt: laterToday,
-      alarmEnabled: true,
-      alarmTriggeredAt: null,
-      createdAt: now - 60000,
-      completedAt: null,
-    },
-    {
-      id: 'starter-3',
-      title: 'Set up ZdotsTask locally',
-      note: 'Everything saves automatically on your device.',
-      completed: true,
-      important: false,
-      alarmAt: null,
-      alarmEnabled: false,
-      alarmTriggeredAt: null,
-      createdAt: now - 300000,
-      completedAt: now - 180000,
-    },
-  ];
-}
+const LEGACY_DEMO_IDS = new Set(['starter-1', 'starter-2', 'starter-3']);
 
 function loadTasks(): Task[] {
   try {
     const raw = localStorage.getItem(TASKS_STORAGE_KEY);
-    if (!raw) return createStarterTasks();
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return createStarterTasks();
-    return parsed.map(sanitizeTask).filter((t): t is Task => t !== null);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map(sanitizeTask)
+      .filter((t): t is Task => t !== null && !LEGACY_DEMO_IDS.has(t.id));
   } catch {
-    return createStarterTasks();
+    return [];
   }
 }
 
