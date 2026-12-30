@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppSettings, Task } from '../types/task';
 import { playGentleAlarm, unlockAudioContext } from '../utils/alarmSound';
+import { isNativeApp } from '../utils/nativeBridge';
 
 interface UseAlarmEngineOptions {
   tasks: Task[];
@@ -29,13 +30,32 @@ export function useAlarmEngine({
     };
   }, []);
 
-  // 1-second clock tick for accurate alarms & live countdowns
+  // 1-second clock tick for accurate alarms & live countdowns (pauses cleanly when hidden? Keep ticking for web alarms!)
   useEffect(() => {
     const interval = window.setInterval(() => {
       setNow(Date.now());
     }, 1000);
     return () => window.clearInterval(interval);
   }, []);
+
+  // Prune any completed, deleted, or alarm-disabled tasks from ringingQueue so stale alarms never fire
+  useEffect(() => {
+    setRingingQueue((prev) => {
+      if (prev.length === 0) return prev;
+      const validMap = new Map(tasks.map((t) => [t.id, t]));
+      const next = prev
+        .map((queued) => {
+          const latest = validMap.get(queued.id);
+          if (!latest || latest.completed || !latest.alarmEnabled || latest.alarmAt === null) {
+            return null;
+          }
+          if (latest.alarmAt !== queued.alarmAt) return null;
+          return latest;
+        })
+        .filter((t): t is Task => t !== null);
+      return next.length === prev.length && next.every((t, i) => t === prev[i]) ? prev : next;
+    });
+  }, [tasks]);
 
   // Check due alarms every tick
   useEffect(() => {
@@ -56,6 +76,7 @@ export function useAlarmEngine({
       }
 
       if (
+        !isNativeApp() &&
         settings.notificationsEnabled &&
         typeof Notification !== 'undefined' &&
         Notification.permission === 'granted'

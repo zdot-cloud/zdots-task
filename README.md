@@ -5,7 +5,7 @@ A minimal, 100% local-first task manager & gentle alarm app for Web and Android,
 ## Website & Download
 
 - **Landing Page:** https://task.zdots.net/
-- **Android APK (`v1.1.0`):** [`docs/downloads/ZdotsTask-v1.1.0.apk`](docs/downloads/ZdotsTask-v1.1.0.apk) (Android 8.0+)
+- **Android APK (`v1.2.0`):** [`docs/downloads/ZdotsTask-v1.2.0.apk`](docs/downloads/ZdotsTask-v1.2.0.apk) (Android 8.0+)
 
 ## Highlights
 

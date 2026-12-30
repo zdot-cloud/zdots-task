@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { AppSettings, Task } from '../types/task';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ALARM_PRESETS, type AlarmSoundPreset, type AppSettings, type Task } from '../types/task';
 import {
+  checkNativeNotificationPermission,
   isNativeApp,
   requestNativeNotificationPermission,
   syncNativeStatusBar,
@@ -9,6 +10,7 @@ import {
 
 const TASKS_STORAGE_KEY = 'zdotstask_tasks_v1';
 const SETTINGS_STORAGE_KEY = 'zdotstask_settings_v1';
+const VALID_PRESETS = new Set<AlarmSoundPreset>(ALARM_PRESETS.map((p) => p.id));
 
 const DEFAULT_SETTINGS: AppSettings = {
   soundPreset: 'soft-chime',
@@ -17,6 +19,59 @@ const DEFAULT_SETTINGS: AppSettings = {
   notificationsEnabled: false,
   theme: 'dark',
 };
+
+function sanitizeTask(raw: unknown): Task | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const t = raw as Record<string, unknown>;
+  if (typeof t.id !== 'string' || !t.id.trim()) return null;
+  if (typeof t.title !== 'string' || !t.title.trim()) return null;
+  const alarmAt =
+    typeof t.alarmAt === 'number' && Number.isFinite(t.alarmAt) ? t.alarmAt : null;
+  return {
+    id: t.id,
+    title: t.title.trim(),
+    note: typeof t.note === 'string' ? t.note.trim() : '',
+    completed: Boolean(t.completed),
+    important: Boolean(t.important),
+    alarmAt,
+    alarmEnabled: alarmAt !== null ? Boolean(t.alarmEnabled) : false,
+    alarmTriggeredAt:
+      typeof t.alarmTriggeredAt === 'number' && Number.isFinite(t.alarmTriggeredAt)
+        ? t.alarmTriggeredAt
+        : null,
+    createdAt:
+      typeof t.createdAt === 'number' && Number.isFinite(t.createdAt)
+        ? t.createdAt
+        : Date.now(),
+    completedAt:
+      typeof t.completedAt === 'number' && Number.isFinite(t.completedAt)
+        ? t.completedAt
+        : null,
+  };
+}
+
+function sanitizeSettings(raw: unknown): AppSettings {
+  if (!raw || typeof raw !== 'object') return DEFAULT_SETTINGS;
+  const s = raw as Record<string, unknown>;
+  const preset =
+    typeof s.soundPreset === 'string' && VALID_PRESETS.has(s.soundPreset as AlarmSoundPreset)
+      ? (s.soundPreset as AlarmSoundPreset)
+      : DEFAULT_SETTINGS.soundPreset;
+  const volume =
+    typeof s.volume === 'number' && Number.isFinite(s.volume)
+      ? Math.max(0.1, Math.min(1, s.volume))
+      : DEFAULT_SETTINGS.volume;
+  return {
+    soundPreset: preset,
+    volume,
+    muted: typeof s.muted === 'boolean' ? s.muted : DEFAULT_SETTINGS.muted,
+    notificationsEnabled:
+      typeof s.notificationsEnabled === 'boolean'
+        ? s.notificationsEnabled
+        : DEFAULT_SETTINGS.notificationsEnabled,
+    theme: s.theme === 'light' ? 'light' : 'dark',
+  };
+}
 
 function createStarterTasks(): Task[] {
   const now = Date.now();
@@ -51,7 +106,7 @@ function createStarterTasks(): Task[] {
     {
       id: 'starter-3',
       title: 'Set up ZdotsTask locally',
-      note: 'Everything saves automatically in your browser.',
+      note: 'Everything saves automatically on your device.',
       completed: true,
       important: false,
       alarmAt: null,
@@ -68,7 +123,8 @@ function loadTasks(): Task[] {
     const raw = localStorage.getItem(TASKS_STORAGE_KEY);
     if (!raw) return createStarterTasks();
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : createStarterTasks();
+    if (!Array.isArray(parsed)) return createStarterTasks();
+    return parsed.map(sanitizeTask).filter((t): t is Task => t !== null);
   } catch {
     return createStarterTasks();
   }
@@ -78,7 +134,7 @@ function loadSettings(): AppSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    return sanitizeSettings(JSON.parse(raw));
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -87,6 +143,11 @@ function loadSettings(): AppSettings {
 export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>(loadTasks);
   const [settings, setSettings] = useState<AppSettings>(loadSettings);
+
+  const tasksRef = useRef(tasks);
+  tasksRef.current = tasks;
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
 
   useEffect(() => {
     try {
@@ -116,24 +177,58 @@ export function useTasks() {
     syncNativeStatusBar(settings.theme);
   }, [settings.theme]);
 
+  // Sync native notification permission state cleanly on launch (no stale closures)
   useEffect(() => {
-    if (isNativeApp()) {
-      requestNativeNotificationPermission().then((granted) => {
-        if (granted) {
-          syncNativeTaskAlarms(tasks, settings.muted);
+    let active = true;
+    const initPermissions = async () => {
+      if (isNativeApp()) {
+        const alreadyGranted = await checkNativeNotificationPermission();
+        const granted = alreadyGranted || (await requestNativeNotificationPermission());
+        if (!active) return;
+        if (granted && !settingsRef.current.notificationsEnabled) {
+          setSettings((prev) => ({ ...prev, notificationsEnabled: true }));
         }
-      });
-    }
+        syncNativeTaskAlarms(tasksRef.current, settingsRef.current.muted, granted);
+      } else {
+        const webGranted = await checkNativeNotificationPermission();
+        if (!active) return;
+        if (!webGranted && settingsRef.current.notificationsEnabled) {
+          setSettings((prev) => ({ ...prev, notificationsEnabled: false }));
+        }
+      }
+    };
+    initPermissions();
+    return () => {
+      active = false;
+    };
   }, []);
 
+  // Stable signature so Android notifications only reschedule when alarms actually change
+  const alarmScheduleSignature = useMemo(() => {
+    const activeEntries = tasks
+      .filter((t) => !t.completed && t.alarmEnabled && t.alarmAt !== null)
+      .map((t) => `${t.id}:${t.alarmAt}:${t.title}:${t.note}`)
+      .sort()
+      .join('|');
+    return `${settings.notificationsEnabled ? '1' : '0'}:${settings.muted ? '1' : '0'}:${activeEntries}`;
+  }, [tasks, settings.muted, settings.notificationsEnabled]);
+
   useEffect(() => {
-    syncNativeTaskAlarms(tasks, settings.muted);
-  }, [tasks, settings.muted]);
+    syncNativeTaskAlarms(
+      tasksRef.current,
+      settingsRef.current.muted,
+      settingsRef.current.notificationsEnabled
+    );
+  }, [alarmScheduleSignature]);
 
   const addTask = useCallback(
     (payload: { title: string; note?: string; important?: boolean; alarmAt?: number | null }) => {
       const trimmed = payload.title.trim();
       if (!trimmed) return;
+      const validAlarm =
+        typeof payload.alarmAt === 'number' && Number.isFinite(payload.alarmAt)
+          ? payload.alarmAt
+          : null;
       const newTask: Task = {
         id:
           typeof crypto !== 'undefined' && crypto.randomUUID
@@ -143,8 +238,8 @@ export function useTasks() {
         note: (payload.note ?? '').trim(),
         completed: false,
         important: Boolean(payload.important),
-        alarmAt: payload.alarmAt ?? null,
-        alarmEnabled: payload.alarmAt != null,
+        alarmAt: validAlarm,
+        alarmEnabled: validAlarm !== null,
         alarmTriggeredAt: null,
         createdAt: Date.now(),
         completedAt: null,
@@ -153,6 +248,13 @@ export function useTasks() {
     },
     []
   );
+
+  const restoreTask = useCallback((task: Task) => {
+    setTasks((prev) => {
+      if (prev.some((t) => t.id === task.id)) return prev;
+      return [task, ...prev];
+    });
+  }, []);
 
   const updateTask = useCallback(
     (
@@ -163,10 +265,11 @@ export function useTasks() {
         prev.map((task) => {
           if (task.id !== id) return task;
           const alarmChanged = patch.alarmAt !== undefined && patch.alarmAt !== task.alarmAt;
+          const reEnabled = patch.alarmEnabled === true && !task.alarmEnabled;
           return {
             ...task,
             ...patch,
-            alarmTriggeredAt: alarmChanged ? null : task.alarmTriggeredAt,
+            alarmTriggeredAt: alarmChanged || reEnabled ? null : task.alarmTriggeredAt,
           };
         })
       );
@@ -234,8 +337,10 @@ export function useTasks() {
     );
   }, []);
 
-  const deleteTask = useCallback((id: string) => {
+  const deleteTask = useCallback((id: string): Task | null => {
+    const removed = tasksRef.current.find((t) => t.id === id) ?? null;
     setTasks((prev) => prev.filter((task) => task.id !== id));
+    return removed;
   }, []);
 
   const clearCompleted = useCallback(() => {
@@ -243,27 +348,34 @@ export function useTasks() {
   }, []);
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
-    setSettings((prev) => ({ ...prev, ...patch }));
+    setSettings((prev) => sanitizeSettings({ ...prev, ...patch }));
   }, []);
 
   const exportBackup = useCallback(() => {
-    const payload = JSON.stringify({ tasks, settings, exportedAt: new Date().toISOString() }, null, 2);
+    const payload = JSON.stringify(
+      { tasks, settings, exportedAt: new Date().toISOString() },
+      null,
+      2
+    );
     const blob = new Blob([payload], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `zdotstask-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }, [tasks, settings]);
 
   const importBackup = useCallback((jsonText: string): boolean => {
     try {
       const parsed = JSON.parse(jsonText);
       if (!parsed || !Array.isArray(parsed.tasks)) return false;
-      setTasks(parsed.tasks);
+      const validTasks = parsed.tasks.map(sanitizeTask).filter((t: Task | null): t is Task => t !== null);
+      setTasks(validTasks);
       if (parsed.settings && typeof parsed.settings === 'object') {
-        setSettings((prev) => ({ ...prev, ...parsed.settings }));
+        setSettings((prev) => sanitizeSettings({ ...prev, ...parsed.settings }));
       }
       return true;
     } catch {
@@ -275,6 +387,7 @@ export function useTasks() {
     tasks,
     settings,
     addTask,
+    restoreTask,
     updateTask,
     toggleComplete,
     toggleImportant,

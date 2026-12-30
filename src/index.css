@@ -5,13 +5,16 @@
   /* TRUE OLED PITCH-BLACK DARK MODE (Battery Saver) */
   :root {
     --bg-canvas: #000000;
+    --header-bg: rgba(0, 0, 0, 0.86);
+    --header-border: rgba(255, 255, 255, 0.09);
+
     --text-primary: #f5f5f7;
     --text-secondary: #a1a1aa;
     --text-muted: #71717a;
 
-    --card-bg: rgba(18, 18, 22, 0.86);
-    --card-bg-hover: rgba(28, 28, 34, 0.94);
-    --card-border: rgba(255, 255, 255, 0.09);
+    --card-bg: #111114;
+    --card-bg-hover: #18181d;
+    --card-border: rgba(255, 255, 255, 0.085);
     --card-border-hover: rgba(255, 255, 255, 0.16);
 
     --nav-bg: rgba(16, 16, 20, 0.78);
@@ -26,22 +29,29 @@
     --indicator-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2),
       0 4px 14px rgba(0, 0, 0, 0.45);
 
-    --modal-bg: rgba(14, 14, 18, 0.94);
-    --input-bg: rgba(255, 255, 255, 0.05);
-    --pill-bg: rgba(255, 255, 255, 0.07);
-    --pill-border: rgba(255, 255, 255, 0.1);
+    --modal-bg: rgba(15, 15, 19, 0.96);
+    --input-bg: rgba(255, 255, 255, 0.055);
+    --pill-bg: rgba(255, 255, 255, 0.075);
+    --pill-border: rgba(255, 255, 255, 0.11);
     --orb-opacity: 0;
+
+    --spring: cubic-bezier(0.32, 0.72, 0, 1);
+    --spring-soft: cubic-bezier(0.22, 1, 0.36, 1);
+    --header-offset: calc(max(0.75rem, env(safe-area-inset-top)) + 4.35rem);
   }
 
   /* CLEAN AIRY FROSTED LIGHT MODE */
   html.light {
-    --bg-canvas: #f5f7fb;
+    --bg-canvas: #f2f3f7;
+    --header-bg: rgba(242, 243, 247, 0.84);
+    --header-border: rgba(15, 23, 42, 0.09);
+
     --text-primary: #0f172a;
     --text-secondary: #475569;
     --text-muted: #64748b;
 
-    --card-bg: rgba(255, 255, 255, 0.78);
-    --card-bg-hover: rgba(255, 255, 255, 0.96);
+    --card-bg: rgba(255, 255, 255, 0.86);
+    --card-bg-hover: rgba(255, 255, 255, 0.98);
     --card-border: rgba(15, 23, 42, 0.075);
     --card-border-hover: rgba(15, 23, 42, 0.15);
 
@@ -57,11 +67,11 @@
     --indicator-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8),
       0 4px 12px rgba(15, 23, 42, 0.07);
 
-    --modal-bg: rgba(255, 255, 255, 0.94);
+    --modal-bg: rgba(255, 255, 255, 0.96);
     --input-bg: rgba(15, 23, 42, 0.045);
     --pill-bg: rgba(15, 23, 42, 0.055);
-    --pill-border: rgba(15, 23, 42, 0.085);
-    --orb-opacity: 0.24;
+    --pill-border: rgba(15, 23, 42, 0.09);
+    --orb-opacity: 0.22;
   }
 
   html,
@@ -75,12 +85,34 @@
     font-family: 'Inter', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, sans-serif;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
-    transition: background-color 0.3s ease, color 0.3s ease;
+    transition: background-color 0.28s ease, color 0.28s ease;
   }
 }
 
-/* Dedicated native-smooth touch scroll viewport (fixes Android WebView scroll lock) */
+/* Rock-solid Fixed Top Header — NEVER scrolls away with page content */
+.app-fixed-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  background: var(--bg-canvas);
+  border-bottom: 0.5px solid transparent;
+  transition: background-color 0.24s ease, border-color 0.24s ease;
+}
+
+.app-fixed-header.is-scrolled {
+  background: var(--header-bg);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border-bottom-color: var(--header-border);
+}
+
+/* Dedicated native-smooth touch scroll viewport strictly BELOW the fixed header */
 .app-scroll-viewport {
   position: fixed;
   inset: 0;
@@ -90,9 +122,25 @@
   touch-action: pan-y;
   overscroll-behavior-y: contain;
   z-index: 10;
+  padding-top: calc(var(--header-offset) + 0.65rem);
+  padding-bottom: calc(max(1.25rem, env(safe-area-inset-bottom)) + 6.5rem);
 }
 
-/* Soft ambient orbs visible in Light Mode; off in OLED Dark Mode to keep true #000000 pixels off */
+/* Subtle bottom scroll fade so cards tuck cleanly under the floating nav */
+.bottom-scroll-scrim {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5.5rem;
+  z-index: 20;
+  pointer-events: none;
+  background: linear-gradient(to top, var(--bg-canvas) 18%, transparent);
+  opacity: 0.72;
+  transition: opacity 0.28s ease;
+}
+
+/* Soft ambient orbs visible in Light Mode; hidden in OLED Dark to keep pure #000000 */
 .ambient-orb {
   position: fixed;
   border-radius: 9999px;
@@ -100,10 +148,10 @@
   opacity: var(--orb-opacity);
   pointer-events: none;
   z-index: 0;
-  transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 1s ease, opacity 0.35s ease;
+  transition: transform 1.2s var(--spring-soft), background-color 0.9s ease, opacity 0.35s ease;
 }
 
-/* Matte frosted-glass floating bottom navigation pill */
+/* Matte frosted-glass floating bottom navigation pill (preserved verbatim) */
 .glass-nav {
   background: var(--nav-bg);
   backdrop-filter: blur(24px) saturate(145%);
@@ -116,7 +164,7 @@
   will-change: transform;
 }
 
-/* Elastic liquid indicator inside the floating nav */
+/* Elastic liquid indicator inside the floating nav (preserved verbatim) */
 .liquid-indicator {
   position: absolute;
   top: 6px;
@@ -148,18 +196,19 @@
   stroke-width: 2.2;
 }
 
-/* Frosted minimal cards over OLED black or airy light */
+/* High-performance OLED tonal cards — no costly per-card blur on pure black */
 .glass-card {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  backdrop-filter: blur(16px) saturate(135%);
-  -webkit-backdrop-filter: blur(16px) saturate(135%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
-  transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1), border-color 0.22s ease, background-color 0.22s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  contain: layout style;
+  transition: transform 0.2s var(--spring), border-color 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
 }
 
 html.light .glass-card {
-  box-shadow: 0 4px 20px -6px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow: 0 3px 16px -6px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 .glass-card-interactive:hover {
@@ -174,37 +223,48 @@ html.light .glass-card {
 .glass-modal {
   background: var(--modal-bg);
   border: 1px solid var(--nav-border);
-  backdrop-filter: blur(28px) saturate(150%);
-  -webkit-backdrop-filter: blur(28px) saturate(150%);
-  box-shadow: 0 28px 60px -12px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  box-shadow: 0 28px 60px -12px rgba(0, 0, 0, 0.72);
 }
 
 .glass-pill {
   background: var(--pill-bg);
   border: 1px solid var(--pill-border);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  transition: transform 0.18s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.2s ease;
+  transition: transform 0.18s var(--spring), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .glass-pill:active {
-  transform: scale(0.95);
+  transform: scale(0.94);
 }
 
-/* Safe area helpers for Android & mobile notch / gesture bar */
-.safe-top {
-  padding-top: max(1.75rem, calc(env(safe-area-inset-top) + 1rem));
+/* Smooth GPU-composited expand/collapse for TaskInput options */
+.smooth-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.28s var(--spring), opacity 0.22s ease;
 }
 
+.smooth-collapse.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.smooth-collapse > div {
+  overflow: hidden;
+}
+
+/* Safe area helper for bottom nav */
 .safe-bottom-nav {
   bottom: max(1.25rem, calc(env(safe-area-inset-bottom) + 0.75rem));
 }
 
-/* Directional iOS-style slide transitions between tabs */
+/* Smooth directional slide transitions between tabs */
 @keyframes slideFromRight {
   from {
     opacity: 0;
-    transform: translate3d(28px, 0, 0);
+    transform: translate3d(22px, 0, 0);
   }
   to {
     opacity: 1;
@@ -215,7 +275,7 @@ html.light .glass-card {
 @keyframes slideFromLeft {
   from {
     opacity: 0;
-    transform: translate3d(-28px, 0, 0);
+    transform: translate3d(-22px, 0, 0);
   }
   to {
     opacity: 1;
@@ -223,10 +283,26 @@ html.light .glass-card {
   }
 }
 
-@keyframes panelEnter {
+@keyframes headerTitleSwap {
   from {
     opacity: 0;
-    transform: translate3d(0, 12px, 0) scale(0.985);
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes modalBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalSheetIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.97);
   }
   to {
     opacity: 1;
@@ -234,31 +310,66 @@ html.light .glass-card {
   }
 }
 
-@keyframes cardSlideIn {
+@keyframes cardEnter {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, 10px, 0) scale(0.985);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, 14px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
   }
 }
 
 .slide-from-right {
-  animation: slideFromRight 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: slideFromRight 0.3s var(--spring) both;
 }
 
 .slide-from-left {
-  animation: slideFromLeft 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: slideFromLeft 0.3s var(--spring) both;
 }
 
-.panel-enter {
-  animation: panelEnter 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
+.header-title-swap {
+  animation: headerTitleSwap 0.24s var(--spring) both;
 }
 
-.card-slide-in {
-  animation: cardSlideIn 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
+.modal-backdrop-in {
+  animation: modalBackdropIn 0.2s ease both;
+}
+
+.modal-sheet-in {
+  animation: modalSheetIn 0.3s var(--spring) both;
+}
+
+.card-enter {
+  animation: cardEnter 0.26s var(--spring) both;
+}
+
+.toast-pill {
+  position: fixed;
+  left: 50%;
+  bottom: calc(max(1.25rem, env(safe-area-inset-bottom)) + 5.25rem);
+  z-index: 45;
+  animation: toastIn 0.26s var(--spring) both;
+}
+
+/* Smooth completion fade-out when user checks off a task */
+.task-completing {
+  opacity: 0;
+  transform: translate3d(0, -6px, 0) scale(0.97);
+  transition: opacity 0.24s ease, transform 0.24s var(--spring);
+  pointer-events: none;
 }
 
 /* Gentle breathing halo for active alarm */
@@ -268,13 +379,13 @@ html.light .glass-card {
     opacity: 0.45;
   }
   50% {
-    transform: scale(1.22);
-    opacity: 0.12;
+    transform: scale(1.24);
+    opacity: 0.1;
   }
 }
 
 .alarm-halo {
-  animation: gentlePulseRing 2.6s ease-in-out infinite;
+  animation: gentlePulseRing 2.4s ease-in-out infinite;
 }
 
 /* Native datetime input styling */
@@ -283,6 +394,40 @@ html.dark input[type="datetime-local"] {
 }
 html.light input[type="datetime-local"] {
   color-scheme: light;
+}
+
+/* Clean custom range slider */
+input[type="range"].zdots-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
+  outline: none;
+}
+
+input[type="range"].zdots-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #38bdf8;
+  box-shadow: 0 2px 8px rgba(56, 189, 248, 0.45);
+  cursor: pointer;
+  transition: transform 0.15s var(--spring);
+}
+
+input[type="range"].zdots-slider::-webkit-slider-thumb:active {
+  transform: scale(1.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {

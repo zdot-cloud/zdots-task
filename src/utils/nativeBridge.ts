@@ -20,17 +20,16 @@ function stableNotificationId(taskId: string): number {
 }
 
 export async function syncNativeStatusBar(theme: ThemeMode): Promise<void> {
-  const color = theme === 'dark' ? '#000000' : '#f5f7fb';
+  const color = theme === 'dark' ? '#000000' : '#f2f3f7';
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', color);
 
   if (!isNativeApp()) return;
   try {
-    await StatusBar.setOverlaysWebView({ overlay: false });
-    await StatusBar.setBackgroundColor({ color });
     await StatusBar.setStyle({
       style: theme === 'dark' ? Style.Dark : Style.Light,
     });
+    await StatusBar.setBackgroundColor({ color });
   } catch {
     // ignore on unsupported platforms
   }
@@ -45,8 +44,12 @@ export async function requestNativeNotificationPermission(): Promise<boolean> {
   if (!isNativeApp()) {
     if (typeof Notification === 'undefined') return false;
     if (Notification.permission === 'granted') return true;
-    const perm = await Notification.requestPermission();
-    return perm === 'granted';
+    try {
+      const perm = await Notification.requestPermission();
+      return perm === 'granted';
+    } catch {
+      return false;
+    }
   }
   try {
     await LocalNotifications.createChannel({
@@ -66,9 +69,44 @@ export async function requestNativeNotificationPermission(): Promise<boolean> {
   }
 }
 
-export async function syncNativeTaskAlarms(tasks: Task[], muted: boolean): Promise<void> {
+export async function checkNativeNotificationPermission(): Promise<boolean> {
+  if (!isNativeApp()) {
+    return typeof Notification !== 'undefined' && Notification.permission === 'granted';
+  }
+  try {
+    const status = await LocalNotifications.checkPermissions();
+    return status.display === 'granted';
+  } catch {
+    return false;
+  }
+}
+
+export async function clearNativeTaskAlarms(): Promise<void> {
   if (!isNativeApp()) return;
   try {
+    const pending = await LocalNotifications.getPending();
+    if (pending.notifications.length > 0) {
+      await LocalNotifications.cancel({
+        notifications: pending.notifications.map((n) => ({ id: n.id })),
+      });
+    }
+  } catch {
+    // ignore errors
+  }
+}
+
+export async function syncNativeTaskAlarms(
+  tasks: Task[],
+  muted: boolean,
+  enabled: boolean
+): Promise<void> {
+  if (!isNativeApp()) return;
+  try {
+    if (!enabled) {
+      await clearNativeTaskAlarms();
+      return;
+    }
+
     const perms = await LocalNotifications.checkPermissions();
     if (perms.display !== 'granted') return;
 
